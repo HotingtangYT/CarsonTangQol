@@ -112,19 +112,25 @@ function Install-PortablePython {
 	$getPip = Join-Path $runtime 'get-pip.py'
 	Log 'bootstrapping pip (get-pip.py)...'
 	Invoke-WebRequest -Uri 'https://bootstrap.pypa.io/get-pip.py' -OutFile $getPip -UseBasicParsing
-	& $runtimePy $getPip --no-warn-script-location
+	# Must discard stdout or it pollutes the function return value ($rt = Install-PortablePython).
+	& $runtimePy $getPip --no-warn-script-location *>$null
 	Remove-Item $getPip -Force -ErrorAction SilentlyContinue
 
 	if (-not (Test-UsablePython $runtimePy)) {
 		throw 'Portable Python download/extract failed.'
 	}
 	Log "portable Python ready: $runtimePy"
-	return $runtimePy
+	# Write-Output only the path (no other success-stream noise).
+	Write-Output -InputObject $runtimePy
 }
 
 function Ensure-Deps([string]$pyExe) {
+	if ([string]::IsNullOrWhiteSpace($pyExe) -or -not (Test-Path -LiteralPath $pyExe)) {
+		throw "Ensure-Deps: invalid python exe: $pyExe"
+	}
 	Log "pip install -r requirements.txt ($pyExe)"
 	& $pyExe -m pip install --upgrade pip
+	if ($LASTEXITCODE -ne 0) { throw 'pip upgrade failed.' }
 	& $pyExe -m pip install -r (Join-Path $PSScriptRoot 'requirements.txt')
 	if ($LASTEXITCODE -ne 0) {
 		throw 'pip install failed (need internet for Whisper deps).'
@@ -150,8 +156,9 @@ try {
 			if (-not (Test-UsablePython $venvPy)) { throw 'venv create failed.' }
 			Ensure-Deps $venvPy
 		} else {
-			$rt = Install-PortablePython
-			Ensure-Deps $rt
+			# Select-Object -Last 1: defend against any accidental success-stream noise.
+			$rt = Install-PortablePython | Select-Object -Last 1
+			Ensure-Deps ([string]$rt)
 		}
 	}
 	Log 'install OK.'
