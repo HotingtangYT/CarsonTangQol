@@ -8,5 +8,5 @@ if ($LASTEXITCODE -ne 0) { git checkout -b developer }
 Get-ChildItem "_developer_staging" -File | ForEach-Object { Copy-Item -Force $_.FullName (Join-Path $root $_.Name) }
 git add PushbackColour.dll PushbackFacing.txt SidRouteCheck.txt Taxiways.txt PushPaths.txt README.txt version.json CarsonDebug.on
 git status
-git commit --trailer "Co-authored-by: Cursor <cursoragent@cursor.com>" -m "developer payload with CarsonDebug.on"
+git -c trailer.ifexists=doNothing commit -m "developer payload with CarsonDebug.on"
 git push -u origin developer

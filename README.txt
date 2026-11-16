@@ -99,6 +99,12 @@ tag — click the tag to dismiss. (Correct mid-turn heading swing is ignored.)
 
 Taxi preview: turn ON in .CARSON → Taxi tab, select an aircraft (ASEL) — draws that
 scratchpad route on Ground Radar (line width/colour configurable; no Developer mode).
+Departures (Origin=VHHH): preview only when Ground Status = TAXI.
+Arrivals: scratchpad route only (no STS=TAXI required).
+
+If a VHHH departure is still STS=PUSH and the scratchpad is rewritten to a taxi
+clearance that includes # (hold short) or HP/HM, the plugin sets STS=TAXI
+automatically (scratch text is kept). Scratch like "R" alone does not trigger this.
 
 Relief handoff
 --------------
