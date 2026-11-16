@@ -436,3 +436,9 @@ CarsonDebug.log
 CarsonVoice/records/
 CarsonVoice/.venv/
 
+
+# CarsonVoice portable / local
+CarsonVoice/runtime/
+runtime/
+CarsonVoice/install.log
+

@@ -28,15 +28,21 @@ Airline callsign 用 **ICAO_Airlines.txt 全表** fuzzy＋phonetic 匹配（唔�
 
 ## 一次設定
 
+**平時唔使手動裝 Python。** Voice bridge ON 會跑 `install.ps1`：
+
+1. 有系統 Python → 建 `.venv`
+2. **冇 Python（後備）** → 自動下載官方 embeddable Python 到 `runtime\`，再 `pip install`
+
+第一次要上網（下載 Python + Whisper 依賴），之後離線可用。詳情見 `install.log`。
+
+手動（開發用）：
+
 ```powershell
-cd "D:\Euroscope DEV\VHHH\Hong-Kong-Sector-Package\Data\Plugins\CarsonVoice"
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+.\.venv\Scripts\pip install -r requirements.txt
 ```
 
-首次跑會下載 Whisper 模型（`config.json` → `whisper_model`，預設 `base`）。
-
+首次跑仲會下載 Whisper 模型（`config.json` → `whisper_model`，預設 `base`）。  
 `keyboard` 喺 Windows 可能需要**系統管理員**終端機。
 
 ## 設定

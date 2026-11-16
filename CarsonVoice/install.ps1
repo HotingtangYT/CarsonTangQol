@@ -1,43 +1,154 @@
-# One-shot CarsonVoice venv + deps install (called by CARSON TANG QOL when Voice bridge turns ON).
+# CarsonVoice setup:
+#  1) Prefer system Python → .venv
+#  2) Fallback: download official embeddable Python → runtime\  (no user Python needed)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
+$log = Join-Path $PSScriptRoot 'install.log'
+function Log([string]$msg) {
+	$line = "[{0}] {1}" -f (Get-Date -Format 'HH:mm:ss'), $msg
+	Write-Host $line
+	Add-Content -LiteralPath $log -Value $line -Encoding UTF8
+}
+"" | Set-Content -LiteralPath $log -Encoding UTF8
+Log "CarsonVoice install start (cwd=$PWD)"
 
-function Find-Python {
-	$candidates = @(
+try {
+	$machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+	$userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+	$env:Path = @($userPath, $machinePath, $env:Path) -join ';'
+} catch {}
+
+function Test-UsablePython([string]$exe) {
+	if (-not (Test-Path $exe)) { return $false }
+	if ($exe -match 'WindowsApps') { return $false }
+	try {
+		& $exe -c "import sys; print(sys.version)" | Out-Null
+		return ($LASTEXITCODE -eq 0)
+	} catch { return $false }
+}
+
+function Find-SystemPython {
+	foreach ($c in @(
 		@{ File = 'py'; Args = @('-3') },
 		@{ File = 'python'; Args = @() },
 		@{ File = 'python3'; Args = @() }
-	)
-	foreach ($c in $candidates) {
+	)) {
 		$cmd = Get-Command $c.File -ErrorAction SilentlyContinue
 		if ($null -eq $cmd) { continue }
-		return @{ Exe = $cmd.Source; Args = $c.Args }
+		if ($cmd.Source -match 'WindowsApps') { continue }
+		if (Test-UsablePython $cmd.Source) {
+			return @{ Exe = $cmd.Source; Args = $c.Args }
+		}
+	}
+	$roots = @(
+		"$env:LocalAppData\Programs\Python",
+		"$env:ProgramFiles\Python*",
+		"${env:ProgramFiles(x86)}\Python*"
+	)
+	foreach ($root in $roots) {
+		$hit = Get-ChildItem $root -Recurse -Filter python.exe -ErrorAction SilentlyContinue |
+			Where-Object { $_.FullName -notmatch 'WindowsApps|MySQL|WindowsApps' } |
+			Select-Object -First 1
+		if ($hit -and (Test-UsablePython $hit.FullName)) {
+			return @{ Exe = $hit.FullName; Args = @() }
+		}
 	}
 	return $null
 }
 
-$venvPy = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
-if (-not (Test-Path $venvPy)) {
-	$py = Find-Python
-	if ($null -eq $py) {
-		Write-Error 'No Python found (need py -3 or python on PATH).'
-		exit 2
+function Install-PortablePython {
+	$runtime = Join-Path $PSScriptRoot 'runtime'
+	$runtimePy = Join-Path $runtime 'python.exe'
+	if (Test-UsablePython $runtimePy) {
+		Log "portable runtime already present: $runtimePy"
+		return $runtimePy
 	}
-	Write-Host "[CarsonVoice] creating .venv with $($py.Exe)…"
-	$argList = @($py.Args + @('-m', 'venv', '.venv')) | Where-Object { $_ -ne $null -and $_ -ne '' }
-	& $py.Exe @argList
-	if (-not (Test-Path $venvPy)) {
-		Write-Error 'venv create failed.'
-		exit 3
+
+	$ver = '3.12.7'
+	$arch = if ([Environment]::Is64BitOperatingSystem) { 'amd64' } else { 'win32' }
+	$zipName = "python-$ver-embed-$arch.zip"
+	$url = "https://www.python.org/ftp/python/$ver/$zipName"
+	$zipPath = Join-Path $PSScriptRoot $zipName
+
+	Log "No system Python — downloading portable $zipName (fallback)…"
+	Log "URL: $url"
+	New-Item -ItemType Directory -Force -Path $runtime | Out-Null
+	[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+	Invoke-WebRequest -Uri $url -OutFile $zipPath -UseBasicParsing
+	Log "extracting to runtime\"
+	Expand-Archive -LiteralPath $zipPath -DestinationPath $runtime -Force
+	Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
+
+	# Enable site-packages for embeddable build
+	$pth = Get-ChildItem $runtime -Filter 'python*._pth' | Select-Object -First 1
+	if ($pth) {
+		$raw = Get-Content -LiteralPath $pth.FullName
+		$out = New-Object System.Collections.Generic.List[string]
+		foreach ($line in $raw) {
+			if ($line -match '^\s*#\s*import\s+site') {
+				$out.Add('import site')
+			} else {
+				$out.Add($line)
+			}
+		}
+		if (-not ($out -contains 'Lib\site-packages') -and -not ($out -contains 'Lib\\site-packages')) {
+			$out.Insert(1, 'Lib\site-packages')
+		}
+		if (-not ($out | Where-Object { $_ -match '^\s*import\s+site\s*$' })) {
+			$out.Add('import site')
+		}
+		Set-Content -LiteralPath $pth.FullName -Value $out -Encoding ASCII
+	}
+	New-Item -ItemType Directory -Force -Path (Join-Path $runtime 'Lib\site-packages') | Out-Null
+
+	$getPip = Join-Path $runtime 'get-pip.py'
+	Log 'bootstrapping pip (get-pip.py)…'
+	Invoke-WebRequest -Uri 'https://bootstrap.pypa.io/get-pip.py' -OutFile $getPip -UseBasicParsing
+	& $runtimePy $getPip --no-warn-script-location
+	Remove-Item $getPip -Force -ErrorAction SilentlyContinue
+
+	if (-not (Test-UsablePython $runtimePy)) {
+		throw 'Portable Python download/extract failed.'
+	}
+	Log "portable Python ready: $runtimePy"
+	return $runtimePy
+}
+
+function Ensure-Deps([string]$pyExe) {
+	Log "pip install -r requirements.txt  ($pyExe)"
+	& $pyExe -m pip install --upgrade pip
+	& $pyExe -m pip install -r (Join-Path $PSScriptRoot 'requirements.txt')
+	if ($LASTEXITCODE -ne 0) {
+		throw 'pip install failed (need internet for Whisper deps).'
 	}
 }
 
-Write-Host '[CarsonVoice] pip install -r requirements.txt…'
-& $venvPy -m pip install --upgrade pip
-& $venvPy -m pip install -r requirements.txt
-if ($LASTEXITCODE -ne 0) {
-	Write-Error 'pip install failed.'
-	exit 4
+$venvPy = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
+$runtimePy = Join-Path $PSScriptRoot 'runtime\python.exe'
+
+try {
+	if (Test-UsablePython $venvPy) {
+		Log "using existing .venv"
+		Ensure-Deps $venvPy
+	} elseif (Test-UsablePython $runtimePy) {
+		Log "using existing portable runtime"
+		Ensure-Deps $runtimePy
+	} else {
+		$sys = Find-SystemPython
+		if ($null -ne $sys) {
+			Log "creating .venv with $($sys.Exe)"
+			$argList = @($sys.Args + @('-m', 'venv', '.venv')) | Where-Object { $_ -ne $null -and $_ -ne '' }
+			& $sys.Exe @argList
+			if (-not (Test-UsablePython $venvPy)) { throw 'venv create failed.' }
+			Ensure-Deps $venvPy
+		} else {
+			$rt = Install-PortablePython
+			Ensure-Deps $rt
+		}
+	}
+	Log 'install OK.'
+	exit 0
+} catch {
+	Log ("ERROR: " + $_.Exception.Message)
+	exit 1
 }
-Write-Host '[CarsonVoice] install OK.'
-exit 0
