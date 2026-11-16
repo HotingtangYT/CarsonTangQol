@@ -1,0 +1,11 @@
+{
+  "ptt_hotkey": "right ctrl",
+  "whisper_model": "base",
+  "sample_rate": 16000,
+  "channels": 1,
+  "device": null,
+  "plugin_dir": "../Carson QOL",
+  "airlines_file": "../../ICAO/ICAO_Airlines.txt",
+  "save_wav": true,
+  "language": "en"
+}

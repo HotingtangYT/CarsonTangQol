@@ -431,3 +431,8 @@ FodyWeavers.xsd
 _developer_staging/
 CarsonDebug.log
 
+
+.venv/
+CarsonVoice/records/
+CarsonVoice/.venv/
+

@@ -6,19 +6,13 @@ EuroScope plugin payload for HKvACC. The installer downloads a branch ZIP from t
 
 | Branch | Use |
 |--------|-----|
-| `main` | Stable release |
-| `developer` | Same payload + `CarsonDebug.on` (writes CarsonDebug.log) |
+| `main` | Stable release (no login) |
+| `beta` | Voice PTT + `CarsonDebug.on` (tester+ only) |
+| `developer` | Debug marker build (tester+) |
 | `event-*` | Optional event builds |
 
-## Installer
+## beta contents
 
-Install downloads from GitHub. Blank / main = stable. `developer` = debug build.
-If GitHub is down, the EXE falls back to embedded payload.
-Account verification in Advanced is Not Supported Yet (INOP).
-
-## Version check
-
-`version.json` on `main` is the source of truth for latest version + installer download URL.
-Installer reads:
-
-`https://raw.githubusercontent.com/HotingtangYT/CarsonTangQol/main/version.json`
+- `PushbackColour.dll` with Voice bridge
+- `CarsonDebug.on` (enables `CarsonDebug.log`)
+- `CarsonVoice/` companion (install via Voice bridge ON or `install.ps1`)
