@@ -15,6 +15,9 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent
+# Embeddable Python ._pth isolates sys.path to runtime\; keep local modules importable.
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 
 def load_json(path: Path) -> dict:

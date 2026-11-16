@@ -92,11 +92,17 @@ function Install-PortablePython {
 			}
 		}
 		$hasSitePkg = $false
+		$hasParent = $false
 		foreach ($x in $out) {
 			if ($x -eq 'Lib\site-packages') { $hasSitePkg = $true }
+			if ($x -eq '..') { $hasParent = $true }
 		}
 		if (-not $hasSitePkg) {
 			$out.Insert(1, 'Lib\site-packages')
+		}
+		# Parent = CarsonVoice\ so local modules (airlines.py, parser.py) import.
+		if (-not $hasParent) {
+			$out.Insert(1, '..')
 		}
 		$hasImportSite = $false
 		foreach ($x in $out) {
