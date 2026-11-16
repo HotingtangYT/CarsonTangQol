@@ -1,6 +1,6 @@
 # CarsonVoice setup:
-#  1) Prefer system Python → .venv
-#  2) Fallback: download official embeddable Python → runtime\  (no user Python needed)
+#  1) Prefer system Python -> .venv
+#  2) Fallback: download official embeddable Python -> runtime\  (no user Python needed)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $log = Join-Path $PSScriptRoot 'install.log'
@@ -9,7 +9,7 @@ function Log([string]$msg) {
 	Write-Host $line
 	Add-Content -LiteralPath $log -Value $line -Encoding UTF8
 }
-"" | Set-Content -LiteralPath $log -Encoding UTF8
+'' | Set-Content -LiteralPath $log -Encoding UTF8
 Log "CarsonVoice install start (cwd=$PWD)"
 
 try {
@@ -47,7 +47,7 @@ function Find-SystemPython {
 	)
 	foreach ($root in $roots) {
 		$hit = Get-ChildItem $root -Recurse -Filter python.exe -ErrorAction SilentlyContinue |
-			Where-Object { $_.FullName -notmatch 'WindowsApps|MySQL|WindowsApps' } |
+			Where-Object { $_.FullName -notmatch 'WindowsApps|MySQL' } |
 			Select-Object -First 1
 		if ($hit -and (Test-UsablePython $hit.FullName)) {
 			return @{ Exe = $hit.FullName; Args = @() }
@@ -70,12 +70,12 @@ function Install-PortablePython {
 	$url = "https://www.python.org/ftp/python/$ver/$zipName"
 	$zipPath = Join-Path $PSScriptRoot $zipName
 
-	Log "No system Python — downloading portable $zipName (fallback)…"
+	Log "No system Python - downloading portable $zipName (fallback)..."
 	Log "URL: $url"
 	New-Item -ItemType Directory -Force -Path $runtime | Out-Null
 	[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 	Invoke-WebRequest -Uri $url -OutFile $zipPath -UseBasicParsing
-	Log "extracting to runtime\"
+	Log 'extracting to runtime/'
 	Expand-Archive -LiteralPath $zipPath -DestinationPath $runtime -Force
 	Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
 
@@ -91,10 +91,18 @@ function Install-PortablePython {
 				$out.Add($line)
 			}
 		}
-		if (-not ($out -contains 'Lib\site-packages') -and -not ($out -contains 'Lib\\site-packages')) {
+		$hasSitePkg = $false
+		foreach ($x in $out) {
+			if ($x -eq 'Lib\site-packages') { $hasSitePkg = $true }
+		}
+		if (-not $hasSitePkg) {
 			$out.Insert(1, 'Lib\site-packages')
 		}
-		if (-not ($out | Where-Object { $_ -match '^\s*import\s+site\s*$' })) {
+		$hasImportSite = $false
+		foreach ($x in $out) {
+			if ($x -match '^\s*import\s+site\s*$') { $hasImportSite = $true }
+		}
+		if (-not $hasImportSite) {
 			$out.Add('import site')
 		}
 		Set-Content -LiteralPath $pth.FullName -Value $out -Encoding ASCII
@@ -102,7 +110,7 @@ function Install-PortablePython {
 	New-Item -ItemType Directory -Force -Path (Join-Path $runtime 'Lib\site-packages') | Out-Null
 
 	$getPip = Join-Path $runtime 'get-pip.py'
-	Log 'bootstrapping pip (get-pip.py)…'
+	Log 'bootstrapping pip (get-pip.py)...'
 	Invoke-WebRequest -Uri 'https://bootstrap.pypa.io/get-pip.py' -OutFile $getPip -UseBasicParsing
 	& $runtimePy $getPip --no-warn-script-location
 	Remove-Item $getPip -Force -ErrorAction SilentlyContinue
@@ -115,7 +123,7 @@ function Install-PortablePython {
 }
 
 function Ensure-Deps([string]$pyExe) {
-	Log "pip install -r requirements.txt  ($pyExe)"
+	Log "pip install -r requirements.txt ($pyExe)"
 	& $pyExe -m pip install --upgrade pip
 	& $pyExe -m pip install -r (Join-Path $PSScriptRoot 'requirements.txt')
 	if ($LASTEXITCODE -ne 0) {
@@ -128,10 +136,10 @@ $runtimePy = Join-Path $PSScriptRoot 'runtime\python.exe'
 
 try {
 	if (Test-UsablePython $venvPy) {
-		Log "using existing .venv"
+		Log 'using existing .venv'
 		Ensure-Deps $venvPy
 	} elseif (Test-UsablePython $runtimePy) {
-		Log "using existing portable runtime"
+		Log 'using existing portable runtime'
 		Ensure-Deps $runtimePy
 	} else {
 		$sys = Find-SystemPython
@@ -149,6 +157,7 @@ try {
 	Log 'install OK.'
 	exit 0
 } catch {
-	Log ("ERROR: " + $_.Exception.Message)
+	$err = $_.Exception.Message
+	Log ('ERROR: ' + $err)
 	exit 1
 }
