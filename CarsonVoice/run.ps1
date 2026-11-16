@@ -30,7 +30,7 @@ if (-not $py) {
 }
 
 Write-Host "Using: $py"
-Write-Host 'Starting CarsonVoice (hold Right Ctrl to talk). Ctrl+C to quit.'
+Write-Host 'Starting CarsonVoice (PTT from config.json). Ctrl+C to quit.'
 Write-Host 'keyboard hook may need Administrator on some PCs.'
 & $py 'main.py'
 $code = $LASTEXITCODE
