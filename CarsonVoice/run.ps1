@@ -1,4 +1,4 @@
-# CarsonVoice launcher (visible PowerShell). Uses .venv or portable runtime\.
+# CarsonVoice launcher (visible PowerShell). Uses .venv or portable runtime/.
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
@@ -18,7 +18,7 @@ function Resolve-CarsonPython {
 
 $py = Resolve-CarsonPython
 if (-not $py) {
-	Write-Host 'No Python runtime yet — running install.ps1 (may download portable Python)…'
+	Write-Host 'No Python runtime yet - running install.ps1 (may download portable Python)...'
 	& (Join-Path $PSScriptRoot 'install.ps1')
 	$py = Resolve-CarsonPython
 	if (-not $py) {
