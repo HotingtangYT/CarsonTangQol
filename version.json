@@ -1,8 +1,8 @@
-﻿{
+{
+    "version":  "2.0.0",
     "name":  "CARSON TANG QOL",
-    "version":  "1.9.6-beta",
+    "channel":  "beta",
     "dll":  "PushbackColour.dll",
-    "folder":  "Carson QOL",
     "downloadUrl":  "https://github.com/HotingtangYT/CarsonTangQol/releases/latest/download/CarsonTangQol-Installer.exe",
-    "channel":  "beta"
+    "folder":  "Carson QOL"
 }

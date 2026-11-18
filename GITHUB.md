@@ -7,7 +7,7 @@ EuroScope plugin payload for HKvACC. The installer downloads a branch ZIP from t
 | Branch | Use |
 |--------|-----|
 | `main` | Stable release (no login) |
-| `beta` | Voice PTT + `CarsonDebug.on` (tester+ only) |
+| `beta` | Beta 2.0.0 — Voice PTT + `CarsonDebug.on` (tester+ only). Stable `main` stays 1.9.6. |
 | `developer` | Debug marker build (tester+) |
 | `event-*` | Optional event builds |
 
