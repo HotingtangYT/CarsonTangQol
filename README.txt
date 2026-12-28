@@ -12,7 +12,23 @@ Changes are saved immediately to CarsonQolSettings.ini next to the DLL
 General
 - Plugin ON / OFF
 - Developer mode ON / OFF  (default OFF; taxiway map lines + digitizer commands)
+- Departure request (CREQ) ON / OFF  (default OFF = VCH REQ column; ON = use Carson CREQ in Lists)
 - Version / Check for update
+
+Carson CREQ (readable departure request)
+----------------------------------------
+VCH REQ cannot be read by plugins. With CREQ ON in .CARSON, replace the Departure/STUP list
+REQ column with CREQ (see commented line in Settings\\Lists.txt). Same Request menu and
+R1C/R2C queue behaviour; state is stored on strip annotation 7 (readable by Carson).
+Taxi (RnT) and Departure (RnD) blink on the list (5s + 1s). Use only CREQ or VCH REQ, not both.
+Request menu matches VCH: "No request" is a fixed grey footer line.
+Auto-drop (queue leaves on completion, like VCH REQ):
+  Clearence (RnC) when the strip Clearance box is ticked;
+  Startup when STS is no longer STUP;
+  Pushback when STS is PUSH or later (TAXI / LUAW / DEPA);
+  Taxi when STS is TAXI or later;
+  Departure when STS is DEPA and the aircraft is above 2000 ft.
+GS/STS changes and the timer refresh queues; clearance ticks trigger immediately.
 
 Alerts
 - Wait-push amber ON / OFF  (default ON)
@@ -115,7 +131,8 @@ GND with no DEL online (top-down): same, plus a chat list of STS to re-click
 for STUP, PUSH, and TAXI only (LUAW and DEPA are tower).
 EuroScope cannot set ground status without opening a menu.
 GND while a DEL is online: that STS list only — clearance is left to DEL.
-VCH REQ (R1P, R2S, …) cannot be read, so scratchpad is not changed.
+VCH REQ cannot be read. With Carson CREQ OFF, scratchpad is not changed for REQ.
+With CREQ ON, request type is saved in CarsonFpRestore (v2) for relief / reconnect.
 
 Pushback guide
 --------------
