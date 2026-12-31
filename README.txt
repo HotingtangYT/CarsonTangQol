@@ -12,7 +12,8 @@ Changes are saved immediately to CarsonQolSettings.ini next to the DLL
 General
 - Plugin ON / OFF
 - Developer mode ON / OFF  (default OFF; taxiway map lines + digitizer commands)
-- Departure request (CREQ) ON / OFF  (default OFF = VCH REQ column; ON = use Carson CREQ in Lists)
+- Departure request (CREQ) ON / OFF  (default ON from v2.2.0 = Carson CREQ in Lists; OFF = VCH REQ column)
+  Upgrading from a build before 2.2.0 turns CREQ ON once (ignores old OFF). After 2.2.0, a manual OFF is kept.
 - Version / Check for update
 
 Carson CREQ (readable departure request)
@@ -29,6 +30,28 @@ Auto-drop (queue leaves on completion, like VCH REQ):
   Taxi when STS is TAXI or later;
   Departure when STS is DEPA and the aircraft is above 2000 ft.
 GS/STS changes and the timer refresh queues; clearance ticks trigger immediately.
+
+CDC (push request board by area)
+--------------------------------
+.CARSON tab CDC: ON/OFF (default OFF). Requires CREQ ON. Opens a separate window (.CDC also opens it).
+Shows Push (P) requests only, with per-area R1P/R2P ranks (independent of global list RnP).
+Stand for each aircraft is locked when you set Pushback in the Request menu (nearest stand at that moment).
+Areas: T1 North (N/R gates), T1 South (S), T1 West (W), Midfield (D), Midfield Cargo + maintenance (L/M and 3-digit X),
+South Cargo (1-2 digit X), Unassigned. Tick areas in the window to show/hide columns.
+Browser: CDC tab "Open in browser" or command .cdc web starts http://127.0.0.1:<port>/
+(read-only, auto-refresh; port CdcHttpPort in CarsonQolSettings.ini, default 18765). Stops when CDC OFF or plugin OFF.
+
+Manual flow control (separate window)
+-------------------------------------
+.CARSON tab CDC: second block — flow control ON/OFF (default OFF). Requires CREQ ON; independent of push board ON/OFF.
+Open flow window for settings (Window / Sep minutes), coloured summary, and expandable push-time list.
+Rolling window (default 20 min) and separation (default 2 min) give max push slots = window / sep (e.g. 10).
+Counts each VHHH departure when STS becomes PUSH (push clearance), not when CREQ Push is selected.
+Summary: count/max; green below 70% utilisation (spare shown), yellow 70-99%, red at 100%+.
+Settings and window placement saved in CarsonQolSettings.ini (CdcFoldEnabled, CdcFoldWindow*).
+
+Hand-test flow: with flow control + CREQ on, set four aircraft to STS PUSH within the window — bar shows 4/10 green;
+expand list for HH:MM and callsign; push board can stay OFF while flow control counts pushes.
 
 Alerts
 - Wait-push amber ON / OFF  (default ON)
@@ -131,6 +154,9 @@ GND with no DEL online (top-down): same, plus a chat list of STS to re-click
 for STUP, PUSH, and TAXI only (LUAW and DEPA are tower).
 EuroScope cannot set ground status without opening a menu.
 GND while a DEL is online: that STS list only — clearance is left to DEL.
+Type .relief all (same roles): all matching VHHH departures in the FP list
+(no radar altitude filter). Always re-press clearance where set and list all
+STUP/PUSH/TAXI for manual re-click. Does not change CREQ or VCH REQ.
 VCH REQ cannot be read. With Carson CREQ OFF, scratchpad is not changed for REQ.
 With CREQ ON, request type is saved in CarsonFpRestore (v2) for relief / reconnect.
 
@@ -141,7 +167,7 @@ to the taxiway it should push onto (same width as the taxi preview). The line po
 opposite the nose facing (facing N → the first leg points S). It cuts
 diagonally onto the centreline, then keeps going about 0.07 NM, including
 onto the next joined taxiway. The line stays ahead of the aircraft until
-that push is finished (or the colour is cleared / state becomes TAXI).
+push is finished (WaitTaxi phase), the colour is cleared, or ground state becomes TAXI.
 If several taxiways are in
 reach, the one whose axis matches that push direction (nearer one on a tie)
 is used. GREEN has no facing, so no line. The line goes away when the colour
@@ -160,6 +186,13 @@ Leave Branch blank or main = stable release. Set developer (or event-*) for
 special builds. If GitHub is unreachable, the installer falls back to its
 embedded payload. developer ships CarsonDebug.on → CarsonDebug.log (TWY? events).
 Account verification in Advanced is Not Supported Yet (INOP).
+
+Debug log (beta)
+----------------
+2.2.0 (beta branch) writes CarsonDebug.log in the plugin folder by default (next to the DLL).
+Create CarsonDebug.off in that folder to disable. CarsonDebug.on still forces logging
+on any build. Send CarsonDebug.log after crashes — includes pushGuide, cdcHttp, phase,
+and fatal exception code when possible.
 
 Build
 -----
