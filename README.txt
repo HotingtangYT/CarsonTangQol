@@ -160,6 +160,7 @@ Type .relief all (same roles): all matching VHHH departures in the FP list
 STUP/PUSH/TAXI for manual re-click. Does not change CREQ or VCH REQ.
 VCH REQ cannot be read. With Carson CREQ OFF, scratchpad is not changed for REQ.
 With CREQ ON, request type is saved in CarsonFpRestore (v2) for relief / reconnect.
+After reconnect restore, clearing scratchpad is kept (plugin does not re-fill the old route).
 
 Pushback guide
 --------------
