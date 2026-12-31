@@ -19,7 +19,8 @@ General
 Carson CREQ (readable departure request)
 ----------------------------------------
 VCH REQ cannot be read by plugins. With CREQ ON in .CARSON, replace the Departure/STUP list
-REQ column with CREQ (see commented line in Settings\\Lists.txt). Same Request menu and
+REQ column with CREQ (see commented line in Settings\\Lists.txt). If only commented VCH REQ
+exists (no CREQ line), the plugin inserts CREQ automatically (v2.2.1+). Same Request menu and
 R1C/R2C queue behaviour; state is stored on strip annotation 7 (readable by Carson).
 Taxi (RnT) and Departure (RnD) blink on the list (5s + 1s). Use only CREQ or VCH REQ, not both.
 Request menu matches VCH: "No request" is a fixed grey footer line.
